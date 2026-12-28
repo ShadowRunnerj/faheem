@@ -1,0 +1,191 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>فهيم - مساعدك الذكي</title>
+<meta name="claude:search" content="تطبيق شات عربي اسمه فهيم: مساعد ذكي يجاوب ويبرمج ويكتب ويصنع ألعاب تلعبها داخل الصفحة. فيه محادثات محفوظة وإرفاق ملف كود ووضع فاتح وداكن.">
+<link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;900&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#0d0f1c;--side:#080914;--card:#171a2e;--line:#2c3052;--ink:#f3f4fc;--dim:#a6abca;--acc:#c6f432;--on:#10130a;--me:#27331a}
+:root.light{--bg:#f6f7fb;--side:#eceef6;--card:#fff;--line:#d5d8e8;--ink:#14162a;--dim:#545a7a;--acc:#4b36d8;--on:#fff;--me:#e7e3ff}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.8 Cairo,system-ui,sans-serif;height:100vh;height:100dvh;overflow:hidden}
+button,input,textarea{font:inherit;color:inherit}
+button{cursor:pointer;border:1px solid var(--line);background:transparent;border-radius:12px;padding:8px 14px}
+button:disabled{opacity:.45;cursor:default}
+.solid{background:var(--acc);color:var(--on);border-color:transparent;font-weight:900}
+input,textarea{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:10px 14px;width:100%}
+.logo{font-weight:900;font-size:24px}.logo b{color:var(--acc)}
+#welcome{height:100%;display:flex;align-items:center;justify-content:center;padding:24px;text-align:center}
+#welcome form{width:100%;max-width:380px;display:flex;flex-direction:column;gap:12px}
+#welcome h1{font-size:44px;line-height:1.4;margin:0}
+#app{display:flex;height:100%}
+aside{width:270px;flex:none;background:var(--side);padding:14px;display:flex;flex-direction:column;gap:10px}
+#list{flex:1;overflow-y:auto;display:flex;flex-direction:column;gap:4px}
+.row{display:flex;gap:4px;border-radius:12px;flex:none}
+.row.on{background:var(--card)}
+.row button{border:0}
+.row .t{flex:1;min-width:0;text-align:right;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.row .x{color:var(--dim)}
+main{flex:1;min-width:0;display:flex;flex-direction:column}
+header{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:10px 16px}
+#menu{display:none}
+#scroll{flex:1;overflow-y:auto;padding:8px 16px}
+.wrap{width:100%;max-width:780px;margin:0 auto}
+#log{display:flex;flex-direction:column;gap:12px}
+.m{padding:12px 16px;border-radius:18px;background:var(--card);align-self:flex-end;max-width:90%;white-space:pre-wrap;overflow-wrap:anywhere;unicode-bidi:plaintext}
+.m.user{background:var(--me);align-self:flex-start}
+.play{display:block;margin-top:10px}
+#home{text-align:center;padding:5vh 0}
+#home h2{font-size:clamp(28px,5vw,42px);margin:0 0 20px;line-height:1.5}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:10px;text-align:right}
+.grid button{background:var(--card);padding:16px;text-align:right}
+.grid strong{display:block}.grid span{color:var(--dim);font-size:14px}
+.feats{color:var(--dim);font-size:14px;margin-top:20px}
+footer{padding:8px 16px 14px}
+#send{background:var(--card);border:1px solid var(--line);border-radius:20px;padding:8px}
+#send textarea{border:0;background:transparent;resize:none}
+.bar{display:flex;justify-content:space-between;align-items:center;gap:8px}
+#game{position:fixed;inset:0;z-index:5;background:var(--bg);display:flex;flex-direction:column;gap:8px;padding:8px}
+#game iframe{flex:1;border:0;border-radius:12px;background:#fff}
+@media(max-width:760px){aside{position:fixed;inset:0 0 0 auto;z-index:4;display:none;box-shadow:0 0 40px #0008}aside.show{display:flex}#menu{display:block}}
+</style>
+</head>
+<body>
+<section id="welcome">
+  <form id="nameForm">
+    <div class="logo">فهيم <b>AI</b></div>
+    <h1>اسأل، برمج، وأبدع</h1>
+    <input id="name" aria-label="اسمك" placeholder="وش اسمك؟" maxlength="30" required>
+    <button class="solid">ابدأ</button>
+  </form>
+</section>
+<div id="app" hidden>
+  <aside id="side">
+    <div class="bar"><div class="logo">فهيم <b>AI</b></div><button id="theme" type="button">فاتح / داكن</button></div>
+    <button id="new" type="button" class="solid">+ محادثة جديدة</button>
+    <input id="search" aria-label="ابحث في المحادثات" placeholder="ابحث في محادثاتك">
+    <div id="list"></div>
+    <div id="who" style="color:var(--dim)"></div>
+  </aside>
+  <main>
+    <header><button id="menu" type="button">☰</button><strong id="modelName"></strong><span></span></header>
+    <div id="scroll"><div class="wrap">
+      <div id="home"><h2 id="hello"></h2><div class="grid" id="ideas"></div>
+        <p class="feats">يبرمج ويشرح ويكتب ويترجم · يصنع ألعاب تلعبها هنا · محادثاتك محفوظة في متصفحك</p></div>
+      <div id="log" aria-live="polite"></div>
+    </div></div>
+    <footer><div class="wrap">
+      <form id="send">
+        <textarea id="text" rows="2" aria-label="رسالتك" placeholder="اكتب أي شي تبغاه" required></textarea>
+        <div id="chip" hidden><span id="fname"></span> <button type="button" id="unfile" aria-label="إزالة الملف">✕</button></div>
+        <div class="bar">
+          <label style="cursor:pointer;border:1px solid var(--line);border-radius:12px;padding:4px 10px;font-size:13px">📎 ملف كود<input id="file" type="file" accept=".cs,.lua,.luau,.cpp,.h,.js,.ts,.py,.gd,.txt" hidden></label>
+          <span style="font-size:13px;color:var(--dim)">فهيم 1.1</span>
+          <button id="go" class="solid">إرسال</button>
+        </div>
+      </form>
+    </div><div style="text-align:center;font-size:12px;color:var(--dim)">رسائلك تُرسل لمزود ذكاء اصطناعي خارجي. لا تكتب معلومات خاصة.</div></footer>
+  </main>
+</div>
+<div id="game" hidden><button id="close" type="button">رجوع للشات</button><button id="fix" type="button" class="solid" hidden>فيه خطأ، صلّحه</button><iframe id="frame" title="اللعبة" sandbox="allow-scripts"></iframe></div>
+<script>
+const $=id=>document.getElementById(id);
+let name='',chats=[],history=[],light=false,busy=false,sample=null;
+try{const s=JSON.parse(localStorage.getItem('saneh'));if(s){name=s.name||'';chats=s.chats||(s.history&&s.history.length?[s.history]:[]);history=chats[0]||[];light=!!s.light}}catch(e){}
+const save=()=>{try{localStorage.setItem('saneh',JSON.stringify({name,chats,light}))}catch(e){}};
+const ready=Promise.resolve();
+sample=async(messages,opts)=>{
+  const res=await fetch('/api/chat',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({messages})});
+  if(!res.ok)throw{code:res.status===429?'rate_limited':'error'};
+  const rd=res.body.getReader(),dec=new TextDecoder();let buf='',text='',stop='';
+  for(;;){
+    const{done,value}=await rd.read();if(done)break;
+    buf+=dec.decode(value,{stream:true});const lines=buf.split('\n');buf=lines.pop();
+    for(const l of lines){
+      if(!l.startsWith('data:'))continue;const ev=JSON.parse(l.slice(5));
+      if(ev.type==='content_block_delta'&&ev.delta.type==='text_delta'){text+=ev.delta.text;opts.onText({text})}
+      if(ev.type==='message_delta')stop=ev.delta.stop_reason;
+      if(ev.type==='error')throw{code:'error'};
+    }
+  }
+  if(!stop)throw{code:'error'};
+  return{text,truncated:stop==='max_tokens'};
+};
+const down=()=>{$('scroll').scrollTop=1e9};
+let gameError='',attached=null;
+const catcher="<scr"+"ipt>(function(){var f=function(m){parent.postMessage({gameError:String(m).slice(0,300)},'*')};addEventListener('error',function(e){f(e.message+' line '+e.lineno)});addEventListener('unhandledrejection',function(e){f(e.reason)})})()</scr"+"ipt>";
+addEventListener('message',e=>{if(e.source===$('frame').contentWindow&&!$('game').hidden&&e.data&&typeof e.data.gameError==='string'){gameError=e.data.gameError;$('fix').hidden=false}});
+function show(d,text){
+  const m=text.match(/```html\s*\n([\s\S]*?)```/);
+  d.textContent=m?text.replace(m[0],'🎮 اللعبة جاهزة').trim():text;
+  if(m){const b=document.createElement('button');b.type='button';b.className='play solid';b.textContent='▶ العب';b.onclick=()=>{$('fix').hidden=true;gameError='';$('frame').srcdoc=catcher+m[1];$('game').hidden=false;$('frame').focus()};d.append(b)}
+  for(const v of text.matchAll(/```svg\s*\n([\s\S]*?)```/g)){const i=new Image();i.alt='الرسمة';i.style.cssText='display:block;width:320px;max-width:100%;background:#fff;border-radius:12px;margin-top:10px';i.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(v[1].includes('xmlns=')?v[1]:v[1].replace('<svg','<svg xmlns="http://www.w3.org/2000/svg"'));d.append(i)}
+  [...text.matchAll(/```(?:svg|csharp|cs|lua|luau|cpp|c\+\+|gdscript|javascript|js|typescript|python)\s*\n([\s\S]*?)```/g)].forEach((c,i)=>{const b=document.createElement('button');b.type='button';b.className='play';b.textContent='📋 انسخ الكود '+(i+1);b.onclick=async()=>{try{await navigator.clipboard.writeText(c[1]);b.textContent='تم النسخ ✓'}catch(e){b.textContent='ما قدرت أنسخ، حدد الكود وانسخه'}};d.append(b)});
+}
+function add(role,text){const d=document.createElement('div');d.className='m '+role;show(d,role==='user'?text.replace(/\n<file name="([^"]*)">[\s\S]*<\/file>$/,'\n📎 $1'):text);$('log').append(d);down();return d}
+function list(){
+  const q=$('search').value.trim();$('list').textContent='';
+  chats.filter(c=>!q||c.some(m=>m.content.includes(q))).forEach(c=>{
+    const row=document.createElement('div');row.className='row'+(c===history?' on':'');
+    const t=document.createElement('button');t.type='button';t.className='t';t.textContent=c[0].content;
+    t.onclick=()=>{if(!busy){history=c;render()}};
+    const x=document.createElement('button');x.type='button';x.className='x';x.textContent='✕';x.setAttribute('aria-label','حذف المحادثة');
+    x.onclick=()=>{if(busy)return;if(x.textContent==='✕'){x.textContent='حذف؟';return}chats.splice(chats.indexOf(c),1);if(c===history)history=[];save();render()};
+    row.append(t,x);$('list').append(row);
+  });
+}
+function chrome(){
+  document.documentElement.classList.toggle('light',light);
+  $('modelName').textContent='فهيم 1.1';
+}
+function render(){
+  $('welcome').hidden=true;$('app').hidden=false;$('side').classList.remove('show');
+  $('hello').textContent='هلا '+name+'، وش أقدر أساعدك فيه؟';$('who').textContent=name;
+  $('log').textContent='';$('home').hidden=!!history.length;history.forEach(m=>add(m.role,m.content));list();chrome();
+}
+[['ساعدني أبرمج','اشرح لي وصلّح الكود','أبغى مساعدة في البرمجة'],['اكتب لي','رسالة أو مقال أو إعلان','أبغى تكتب لي نص'],['اشرح لي','أي موضوع بطريقة سهلة','أبغى تشرح لي موضوع'],['سوّ لي لعبة','وتلعبها على طول','سوّ لي لعبة سباق سيارات في الصحراء']].forEach(([a,b,q])=>{
+  const c=document.createElement('button');c.type='button';
+  const s=document.createElement('strong');s.textContent=a;const d=document.createElement('span');d.textContent=b;c.append(s,d);
+  c.onclick=()=>{$('text').value=q;$('send').requestSubmit()};$('ideas').append(c);
+});
+$('nameForm').onsubmit=e=>{e.preventDefault();name=$('name').value.trim();if(name){save();render()}};
+$('new').onclick=()=>{if(!busy){history=[];render()}};
+$('search').oninput=list;
+$('theme').onclick=()=>{light=!light;save();chrome()};
+$('menu').onclick=()=>$('side').classList.toggle('show');
+$('scroll').onclick=()=>$('side').classList.remove('show');
+$('close').onclick=()=>{$('game').hidden=true;$('frame').srcdoc=''};
+function setFile(f){attached=f;$('chip').hidden=!f;$('fname').textContent=f?'📎 '+f.name:''}
+$('unfile').onclick=()=>setFile(null);
+$('file').onchange=async()=>{const f=$('file').files[0];$('file').value='';if(!f)return;const text=await f.text();
+  if(text.length>60000||text.includes('\u0000')){setFile(null);$('chip').hidden=false;$('fname').textContent='الملف كبير أو مو نصي. ارفع ملف كود أصغر.';return}
+  setFile({name:f.name.replace(/"/g,''),text})};
+$('fix').onclick=()=>{if(busy)return;$('close').click();$('text').value='اللعبة طلع فيها هذا الخطأ، صلّحه وأعطني اللعبة كاملة: '+gameError;$('send').requestSubmit()};
+$('text').onkeydown=e=>{if(e.key==='Enter'&&!e.shiftKey&&!e.isComposing){e.preventDefault();$('send').requestSubmit()}};
+$('send').onsubmit=async e=>{
+  e.preventDefault();
+  const typed=$('text').value.trim();if(!typed||busy)return;
+  const q=typed+(attached?'\n<file name="'+attached.name+'">\n'+attached.text+'\n</file>':'');
+  const chat=history;busy=true;$('go').disabled=true;$('text').value='';$('home').hidden=true;
+  add('user',q);const sent=attached;setFile(null);const out=add('assistant','يفكر...');
+  try{
+    await ready;
+    if(!sample){out.textContent='الشات ما يشتغل في هذا العرض. افتح الصفحة من رابطها في claude.ai وأنت مسجل دخول.';$('text').value=typed;setFile(sent);return}
+    let recent=chat.slice(-8);
+    if(!recent.some(m=>m.content.includes('```html'))){const i=chat.findLastIndex(m=>m.role==='assistant'&&m.content.includes('```html'));if(i>0)recent=[chat[i-1],chat[i],...chat.slice(-6)]}
+    const msgs=[...recent,{role:'user',content:q}];
+    const r=await sample(msgs,{cache:false,modelTier:'default',onText:({text})=>{out.textContent=text.includes('```html')?'يبرمج... ('+text.length+' حرف)':text;down()}});
+    show(out,r.text);if(r.truncated)out.append(' (الرد انقطع، اطلب لعبة أبسط)');down();
+    chat.push({role:'user',content:q},{role:'assistant',content:r.text});if(!chats.includes(chat))chats.unshift(chat);save();list();
+  }catch(err){
+    out.textContent=err.code==='rate_limited'?'وصلت الحد حالياً، جرّب بعد شوي.':'ما قدرت أرد، جرّب مرة ثانية.';
+    $('text').value=typed;setFile(sent);
+  }finally{busy=false;$('go').disabled=false}
+};
+if(name)render();else chrome();
+</script>
+</body>
+</html>
