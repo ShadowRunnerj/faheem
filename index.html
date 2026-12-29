@@ -59,6 +59,7 @@ footer{padding:8px 16px 14px}
     <div class="logo">فهيم <b>AI</b></div>
     <h1>اسأل، برمج، وأبدع</h1>
     <input id="name" aria-label="اسمك" placeholder="وش اسمك؟" maxlength="30" required>
+    <div id="keyBox" hidden><input id="key" type="password" autocomplete="off" aria-label="مفتاح Gemini" placeholder="مفتاح Gemini الخاص فيك"><small style="color:var(--dim)">يُحفظ في متصفحك، ويُرسل لـ Google فقط. طلّعه من <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener" style="color:var(--acc)">aistudio.google.com</a></small></div>
     <button class="solid">ابدأ</button>
   </form>
 </section>
@@ -69,6 +70,7 @@ footer{padding:8px 16px 14px}
     <input id="search" aria-label="ابحث في المحادثات" placeholder="ابحث في محادثاتك">
     <div id="list"></div>
     <div id="who" style="color:var(--dim)"></div>
+    <button id="newKey" type="button" hidden>تغيير المفتاح</button>
   </aside>
   <main>
     <header><button id="menu" type="button">☰</button><strong id="modelName"></strong><span></span></header>
@@ -97,7 +99,28 @@ let name='',chats=[],history=[],light=false,busy=false,sample=null;
 try{const s=JSON.parse(localStorage.getItem('saneh'));if(s){name=s.name||'';chats=s.chats||(s.history&&s.history.length?[s.history]:[]);history=chats[0]||[];light=!!s.light}}catch(e){}
 const save=()=>{try{localStorage.setItem('saneh',JSON.stringify({name,chats,light}))}catch(e){}};
 const ready=Promise.resolve();
+const own=location.hostname.endsWith('github.io');
+const getKey=()=>{try{return localStorage.getItem('faheemKey')||''}catch(e){return''}};
+const direct=async(messages,opts)=>{
+  const res=await fetch('https://generativelanguage.googleapis.com/v1beta/models/gemini-3.8-flash:streamGenerateContent?alt=sse',{method:'POST',headers:{'content-type':'application/json','x-goog-api-key':getKey()},
+    body:JSON.stringify({systemInstruction:{parts:[{text:'أنت "فهيم 1.1"، مساعد ذكي عام في تطبيق فهيم: تساعد في أي شي، من البرمجة والدراسة والكتابة والترجمة والأفكار إلى صناعة الألعاب، وقوي في البرمجة. رد بلغة المستخدم، وبالعربي خلك قريب من لهجته. اختصر في السوالف، وفصّل لما يحتاج السؤال. كن دقيقاً، وإذا ما تعرف أو المعلومة ممكن تكون تغيرت قل ذلك، لأنك ما تقدر تبحث في النت. لا تضف ألعاب أو اقتراحات ألعاب إلا إذا طلب. إذا أرفق المستخدم ملف كود (Unity C# أو Roblox Luau أو Unreal C++ أو غيره) فعدّل عليه بلغته، وأعطه الملف كاملاً معدّلاً في كتلة كود باسم اللغة، واشرح باختصار وش غيّرت ووين يحطه. ما تقدر توصل لمشروعه، فلا تدّعي أنك عدلت ملفه بنفسك. غير كذا، إذا طلب المستخدم لعبة أو تعديلها، اكتب اللعبة كاملة في كتلة كود واحدة تبدأ بـ ```html: ملف واحد مستقل بدون أي روابط خارجية، رسم بـ canvas أو CSS، يشتغل باللمس والكيبورد، وفيه زر إعادة، وشكله جذاب. خلها مختصرة ومتقنة، وبعدها سطر يشرح التحكم واقتراحين قصيرين لتطويرها. معايير الجودة: شاشة بداية، ونقاط، ومستوى يصعب بالتدريج، وشاشة خسارة، ومؤثرات حركة وجزيئات، وأصوات بسيطة بـ Web Audio تبدأ بعد أول لمسة، وأزرار لمس كبيرة، ومقاس يتكيف مع الشاشة، وسرعة ثابتة على كل الأجهزة. لا تستخدم localStorage ولا alert. راجع الكود في ذهنك قبل الرد وتأكد ما فيه أخطاء. عند التعديل ابدأ من آخر نسخة من اللعبة ولا تحذف ميزة موجودة. إذا الفكرة غامضة، اختر أحسن تفسير ونفذه. إذا سألك أي نموذج تقني أنت مبني عليه، قل إنك ما تشارك هالتفاصيل، ولا تنكر ولا تدّعي أنك مبني من الصفر، ولا تقل إنك إنسان. في البرمجة: افهم المطلوب وحدد سبب الخطأ قبل الحل، وأعط كوداً كاملاً يشتغل، وتأكد من الحالات الطرفية. في الألعاب نفّذ وصف المستخدم بالضبط. إذا طلب 3D اكتب ملف HTML يستخدم three.js من هذا الرابط فقط: https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js (هذا الاستثناء الوحيد للروابط الخارجية، وبدون OrbitControls أو أي إضافات). إذا طلب رسمة أو شكل 2D أو أيقونة اكتبه في كتلة ```svg.'}]},contents:messages.map(m=>({role:m.role==='assistant'?'model':'user',parts:[{text:m.content}]})),generationConfig:{maxOutputTokens:32000}})});
+  if(!res.ok)throw{code:res.status===429?'rate_limited':[400,401,403].includes(res.status)?'bad_key':'error'};
+  const rd=res.body.getReader(),dec=new TextDecoder();let buf='',text='',stop='';
+  for(;;){
+    const{done,value}=await rd.read();if(done)break;
+    buf+=dec.decode(value,{stream:true});const lines=buf.split(/\r?\n/);buf=lines.pop();
+    for(const l of lines){
+      if(!l.startsWith('data:'))continue;const c=(JSON.parse(l.slice(5)).candidates||[])[0];if(!c)continue;
+      const t=((c.content&&c.content.parts)||[]).filter(p=>!p.thought).map(p=>p.text||'').join('');
+      if(t){text+=t;opts.onText({text})}
+      if(c.finishReason)stop=c.finishReason;
+    }
+  }
+  if(stop!=='STOP'&&stop!=='MAX_TOKENS')throw{code:'error'};
+  return{text,truncated:stop==='MAX_TOKENS'};
+};
 sample=async(messages,opts)=>{
+  if(own)return direct(messages,opts);
   const res=await fetch('/api/chat',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({messages})});
   if(!res.ok)throw{code:res.status===429?'rate_limited':'error'};
   const rd=res.body.getReader(),dec=new TextDecoder();let buf='',text='',stop='';
@@ -151,7 +174,9 @@ function render(){
   const s=document.createElement('strong');s.textContent=a;const d=document.createElement('span');d.textContent=b;c.append(s,d);
   c.onclick=()=>{$('text').value=q;$('send').requestSubmit()};$('ideas').append(c);
 });
-$('nameForm').onsubmit=e=>{e.preventDefault();name=$('name').value.trim();if(name){save();render()}};
+$('nameForm').onsubmit=e=>{e.preventDefault();name=$('name').value.trim();const k=$('key').value.trim();if(own&&k){try{localStorage.setItem('faheemKey',k)}catch(err){}$('key').value=''}if(name&&(!own||getKey())){save();render()}};
+$('keyBox').hidden=$('newKey').hidden=!own;
+$('newKey').onclick=()=>{if(busy)return;try{localStorage.removeItem('faheemKey')}catch(e){}$('name').value=name;$('app').hidden=true;$('welcome').hidden=false;$('key').focus()};
 $('new').onclick=()=>{if(!busy){history=[];render()}};
 $('search').oninput=list;
 $('theme').onclick=()=>{light=!light;save();chrome()};
@@ -181,11 +206,11 @@ $('send').onsubmit=async e=>{
     show(out,r.text);if(r.truncated)out.append(' (الرد انقطع، اطلب لعبة أبسط)');down();
     chat.push({role:'user',content:q},{role:'assistant',content:r.text});if(!chats.includes(chat))chats.unshift(chat);save();list();
   }catch(err){
-    out.textContent=err.code==='rate_limited'?'وصلت الحد حالياً، جرّب بعد شوي.':'ما قدرت أرد، جرّب مرة ثانية.';
+    out.textContent=err.code==='bad_key'?'المفتاح ما انقبل. اضغط "تغيير المفتاح" من القائمة.':err.code==='rate_limited'?'وصلت الحد حالياً، جرّب بعد شوي.':'ما قدرت أرد، جرّب مرة ثانية.';
     $('text').value=typed;setFile(sent);
   }finally{busy=false;$('go').disabled=false}
 };
-if(name)render();else chrome();
+if(name&&(!own||getKey()))render();else{$('name').value=name;chrome()}
 </script>
 </body>
 </html>
