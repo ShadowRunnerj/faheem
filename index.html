@@ -211,6 +211,18 @@ $('send').onsubmit=async e=>{
   }finally{busy=false;$('go').disabled=false}
 };
 if(name&&(!own||getKey()))render();else{$('name').value=name;chrome()}
+// تحديث تلقائي: إذا انتشرت نسخة جديدة تنعاد الصفحة وقت ما يكون المستخدم فاضي
+let version=null;
+async function checkUpdate(){
+  try{
+    const res=await fetch(location.pathname,{cache:'no-store'});if(!res.ok)return;
+    const page=await res.text();
+    if(version===null)version=page;
+    else if(page!==version&&!busy&&!attached&&!$('text').value&&!$('key').value&&$('game').hidden)location.reload();
+  }catch(e){}
+}
+checkUpdate();setInterval(checkUpdate,120000);
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)checkUpdate()});
 </script>
 </body>
 </html>
